@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long Videos Filter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="panel">
+    <header>
+      <div class="brand-icon" aria-hidden="true">▶</div>
+      <div><h1>Long Videos</h1><p>YouTube recommendations filter</p></div>
+    </header>
+    <label class="toggle-row" for="enabled">
+      <span><strong>Filtering</strong><small>Hide videos below the minimum</small></span>
+      <input id="enabled" type="checkbox" role="switch">
+      <span class="switch" aria-hidden="true"></span>
+    </label>
+    <label class="toggle-row speed-row" for="block-speedup">
+      <span><strong>Block faster playback</strong><small>Keep YouTube videos at 1× maximum</small></span>
+      <input id="block-speedup" type="checkbox" role="switch">
+      <span class="switch" aria-hidden="true"></span>
+    </label>
+    <section class="setting" aria-labelledby="minimum-label">
+      <div class="section-heading"><label id="minimum-label" for="custom-hours">Minimum duration</label><span id="value-label">1 hour</span></div>
+      <div class="presets" role="group" aria-label="Preset minimum durations">
+        <button type="button" data-hours="1">1 hour</button>
+        <button type="button" data-hours="2">2 hours</button>
+        <button type="button" data-hours="3">3 hours</button>
+      </div>
+      <label class="custom-label" for="custom-hours">Custom (hours)</label>
+      <input id="custom-hours" type="number" min="0.1" step="0.1" inputmode="decimal" aria-label="Custom minimum duration in hours">
+    </section>
+    <p class="footer">Changes apply to open YouTube tabs automatically.</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
