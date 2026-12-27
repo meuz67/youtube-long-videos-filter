@@ -1,8 +1,9 @@
 (() => {
   'use strict';
-  const defaults = { enabled: true, minSeconds: 3600, blockSpeedup: true };
+  const defaults = { enabled: true, minSeconds: 3600, blockSpeedup: true, blockTikTok: true };
   const enabled = document.getElementById('enabled');
   const blockSpeedup = document.getElementById('block-speedup');
+  const blockTikTok = document.getElementById('block-tiktok');
   const customHours = document.getElementById('custom-hours');
   const valueLabel = document.getElementById('value-label');
   const presetButtons = [...document.querySelectorAll('[data-hours]')];
@@ -12,6 +13,7 @@
     const hours = settings.minSeconds / 3600;
     enabled.checked = settings.enabled;
     blockSpeedup.checked = settings.blockSpeedup;
+    blockTikTok.checked = settings.blockTikTok;
     customHours.value = Number.isInteger(hours) ? String(hours) : String(Number(hours.toFixed(2)));
     valueLabel.textContent = `${hours.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${hours === 1 ? 'hour' : 'hours'}`;
     presetButtons.forEach(button => {
@@ -27,6 +29,7 @@
   chrome.storage.local.get(defaults, render);
   enabled.addEventListener('change', () => save({ enabled: enabled.checked }));
   blockSpeedup.addEventListener('change', () => save({ blockSpeedup: blockSpeedup.checked }));
+  blockTikTok.addEventListener('change', () => save({ blockTikTok: blockTikTok.checked }));
   presetButtons.forEach(button => button.addEventListener('click', () => {
     const hours = Number(button.dataset.hours);
     customHours.value = String(hours);

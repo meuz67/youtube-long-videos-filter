@@ -8,6 +8,19 @@ interface ChromeStorageArea {
   set(values: Record<string, unknown>): Promise<void>;
 }
 
+interface ChromeDynamicRule {
+  id: number;
+  priority: number;
+  action: {
+    type: 'redirect';
+    redirect: { extensionPath: string };
+  };
+  condition: {
+    urlFilter: string;
+    resourceTypes: ['main_frame', 'sub_frame'];
+  };
+}
+
 declare const chrome: {
   storage: {
     local: ChromeStorageArea;
@@ -17,5 +30,15 @@ declare const chrome: {
         areaName: string
       ) => void): void;
     };
+  };
+  declarativeNetRequest: {
+    updateDynamicRules(options: {
+      removeRuleIds: number[];
+      addRules: ChromeDynamicRule[];
+    }): Promise<void>;
+  };
+  runtime: {
+    onInstalled: { addListener(callback: () => void): void };
+    onStartup: { addListener(callback: () => void): void };
   };
 };
