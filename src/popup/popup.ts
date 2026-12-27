@@ -6,28 +6,39 @@
     minSeconds: number;
     blockSpeedup: boolean;
     blockTikTok: boolean;
+    videoLanguage: 'en' | 'uk' | 'any';
+    showUnknownLanguage: boolean;
   }
 
   const DEFAULTS: Settings = {
     enabled: true,
     minSeconds: 3600,
     blockSpeedup: true,
-    blockTikTok: true
+    blockTikTok: true,
+    videoLanguage: 'any',
+    showUnknownLanguage: false
   };
   const enabled = document.querySelector<HTMLInputElement>('#enabled');
   const blockSpeedup = document.querySelector<HTMLInputElement>('#block-speedup');
   const blockTikTok = document.querySelector<HTMLInputElement>('#block-tiktok');
+  const videoLanguage = document.querySelector<HTMLSelectElement>('#video-language');
+  const languageCurrent = document.querySelector<HTMLElement>('#language-current');
+  const showUnknownLanguage = document.querySelector<HTMLInputElement>('#show-unknown-language');
   const customHours = document.querySelector<HTMLInputElement>('#custom-hours');
   const valueLabel = document.querySelector<HTMLElement>('#value-label');
   const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-hours]'));
 
-  if (!enabled || !blockSpeedup || !blockTikTok || !customHours || !valueLabel) return;
+  if (!enabled || !blockSpeedup || !blockTikTok || !videoLanguage || !languageCurrent ||
+      !showUnknownLanguage || !customHours || !valueLabel) return;
 
   function render(settings: Settings): void {
     const hours = settings.minSeconds / 3600;
     enabled.checked = settings.enabled;
     blockSpeedup.checked = settings.blockSpeedup;
     blockTikTok.checked = settings.blockTikTok;
+    videoLanguage.value = settings.videoLanguage;
+    languageCurrent.textContent = videoLanguage.options[videoLanguage.selectedIndex]?.text ?? 'Any language';
+    showUnknownLanguage.checked = settings.showUnknownLanguage;
     customHours.value = Number.isInteger(hours)
       ? String(hours)
       : String(Number(hours.toFixed(2)));
@@ -49,6 +60,13 @@
   enabled.addEventListener('change', () => save({ enabled: enabled.checked }));
   blockSpeedup.addEventListener('change', () => save({ blockSpeedup: blockSpeedup.checked }));
   blockTikTok.addEventListener('change', () => save({ blockTikTok: blockTikTok.checked }));
+  videoLanguage.addEventListener('change', () => {
+    languageCurrent.textContent = videoLanguage.options[videoLanguage.selectedIndex]?.text ?? 'Any language';
+    save({ videoLanguage: videoLanguage.value as Settings['videoLanguage'] });
+  });
+  showUnknownLanguage.addEventListener('change', () => {
+    save({ showUnknownLanguage: showUnknownLanguage.checked });
+  });
 
   presetButtons.forEach(button => button.addEventListener('click', () => {
     const hours = Number(button.dataset.hours);

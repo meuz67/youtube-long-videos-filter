@@ -5,6 +5,8 @@
     enabled: boolean;
     minSeconds: number;
     blockSpeedup: boolean;
+    videoLanguage: 'en' | 'uk' | 'any';
+    showUnknownLanguage: boolean;
   }
 
   const CARD_SELECTOR = [
@@ -22,7 +24,13 @@
     '[aria-label*="minute"]',
     '[aria-label*="hour"]'
   ].join(',');
-  const DEFAULT_SETTINGS: Settings = { enabled: true, minSeconds: 3600, blockSpeedup: true };
+  const DEFAULT_SETTINGS: Settings = {
+    enabled: true,
+    minSeconds: 3600,
+    blockSpeedup: true,
+    videoLanguage: 'any',
+    showUnknownLanguage: false
+  };
 
   let settings: Settings = { ...DEFAULT_SETTINGS };
   let settingsRevision = 0;
@@ -74,6 +82,37 @@
     return Boolean(card.querySelector('a[href*="/watch?v="]'));
   }
 
+  function getVideoId(card: HTMLElement): string {
+    const link = card.querySelector<HTMLAnchorElement>('a[href*="/watch?v="]');
+    if (!link) return '';
+    try {
+      return new URL(link.href, location.origin).searchParams.get('v') ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  function getLanguage(card: HTMLElement): YTVideoLanguage.Code {
+    const titleElement = card.querySelector<HTMLElement>(
+      '#video-title, a#video-title, h3 a, .yt-lockup-metadata-view-model__title'
+    );
+    const descriptionElement = card.querySelector<HTMLElement>(
+      '#description-text, .metadata-snippet-text, [data-video-description]'
+    );
+    const captionLanguages = Array.from(card.querySelectorAll<HTMLElement>(
+      'track[srclang], [data-caption-language], [itemprop="inLanguage"]'
+    )).map(element =>
+      element.getAttribute('srclang') ??
+      element.getAttribute('data-caption-language') ??
+      element.getAttribute('content') ??
+      element.textContent?.trim() ?? ''
+    ).filter(Boolean);
+
+    const title = titleElement?.textContent?.trim() || titleElement?.getAttribute('title') || '';
+    const description = descriptionElement?.textContent?.trim() ?? '';
+    return YTVideoLanguage.detectForVideo(getVideoId(card), { title, description, captionLanguages }).language;
+  }
+
   function updateCard(card: HTMLElement): void {
     if (!card.isConnected || isAdvertisement(card) || !containsVideo(card)) {
       card.classList.remove('ylvf-hidden-video');
@@ -83,8 +122,9 @@
     }
 
     const duration = getDuration(card);
-    const fingerprint = `${settingsRevision}:${duration}`;
-    const shouldHide = settings.enabled && (duration === null || duration < settings.minSeconds);
+    const language = settings.videoLanguage === 'any' ? 'unknown' : getLanguage(card);
+    const fingerprint = `${settingsRevision}:${duration}:${language}`;
+    const shouldHide = YTVideoLanguage.shouldHide(duration, language, settings);
     if (fingerprints.get(card) === fingerprint) {
       if (card.classList.contains('ylvf-hidden-video') !== shouldHide) {
         card.classList.toggle('ylvf-hidden-video', shouldHide);
@@ -138,7 +178,13 @@
         : DEFAULT_SETTINGS.minSeconds,
       blockSpeedup: typeof next.blockSpeedup === 'boolean'
         ? next.blockSpeedup
-        : DEFAULT_SETTINGS.blockSpeedup
+        : DEFAULT_SETTINGS.blockSpeedup,
+      videoLanguage: next.videoLanguage === 'en' || next.videoLanguage === 'uk' || next.videoLanguage === 'any'
+        ? next.videoLanguage
+        : DEFAULT_SETTINGS.videoLanguage,
+      showUnknownLanguage: typeof next.showUnknownLanguage === 'boolean'
+        ? next.showUnknownLanguage
+        : DEFAULT_SETTINGS.showUnknownLanguage
     };
     settingsRevision += 1;
     tracked.forEach(card => {
@@ -161,7 +207,10 @@
     applySettings(DEFAULT_SETTINGS);
   });
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== 'local' || (!changes.enabled && !changes.minSeconds && !changes.blockSpeedup)) return;
+    if (areaName !== 'local' || (
+      !changes.enabled && !changes.minSeconds && !changes.blockSpeedup &&
+      !changes.videoLanguage && !changes.showUnknownLanguage
+    )) return;
     void chrome.storage.local.get(DEFAULT_SETTINGS).then(applySettings);
   });
 
@@ -191,7 +240,10 @@
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['aria-label', 'title', 'is-ad', 'class', 'href']
+      attributeFilter: [
+        'aria-label', 'title', 'is-ad', 'class', 'href',
+        'srclang', 'data-caption-language', 'content'
+      ]
     });
     hideShortsNavigation(document.body);
     scheduleFullPass();

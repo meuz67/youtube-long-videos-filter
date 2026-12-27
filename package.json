@@ -3,7 +3,8 @@
   "version": "1.1.0",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "test:language": "node --test tests/language-filter.test.cjs"
   },
   "devDependencies": {
     "typescript": "5.8.3"

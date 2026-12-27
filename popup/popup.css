@@ -19,6 +19,12 @@ header p, .footer { margin: 0; color: #aaa; font-size: 11px; }
 .speed-row { border-top: 0; }
 .blocker-setting { padding-top: 3px; }
 .tiktok-row { padding-bottom: 0; border-bottom: 0; }
+.language-setting { padding-top: 16px; }
+#language-current { color: #aaa; font-weight: 400; }
+#video-language { width: 100%; height: 36px; margin-top: 11px; padding: 0 10px; border: 1px solid #3a3a3a; border-radius: 7px; background: #1b1b1b; color: #f1f1f1; font: inherit; font-size: 12px; }
+#video-language:focus { outline: 2px solid #f03; outline-offset: 1px; }
+.unknown-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: #aaa; font-size: 11px; cursor: pointer; }
+.unknown-row input { accent-color: #f03; }
 .setting { padding: 17px 0 14px; }
 .section-heading { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 600; }
 #value-label { color: #aaa; font-weight: 400; }

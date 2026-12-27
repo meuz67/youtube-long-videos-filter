@@ -10,7 +10,13 @@
     'ytd-thumbnail-overlay-time-status-renderer', '.yt-badge-shape__text',
     '[aria-label*="second"]', '[aria-label*="minute"]', '[aria-label*="hour"]'
   ].join(',');
-  const DEFAULT_SETTINGS = { enabled: true, minSeconds: 3600, blockSpeedup: true };
+  const DEFAULT_SETTINGS = {
+    enabled: true,
+    minSeconds: 3600,
+    blockSpeedup: true,
+    videoLanguage: 'any',
+    showUnknownLanguage: false
+  };
 
   let settings = { ...DEFAULT_SETTINGS };
   let settingsRevision = 0;
@@ -46,6 +52,36 @@
       Boolean(card.querySelector('ytd-ad-slot-renderer, .ytd-promoted-sparkles-web-renderer, [aria-label="Ad"]'));
   }
 
+  function getVideoId(card) {
+    const link = card.querySelector('a[href*="/watch?v="]');
+    if (!link) return '';
+    try {
+      return new URL(link.href, location.origin).searchParams.get('v') || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function getLanguage(card) {
+    const titleElement = card.querySelector(
+      '#video-title, a#video-title, h3 a, .yt-lockup-metadata-view-model__title'
+    );
+    const descriptionElement = card.querySelector(
+      '#description-text, .metadata-snippet-text, [data-video-description]'
+    );
+    const captionLanguages = [...card.querySelectorAll(
+      'track[srclang], [data-caption-language], [itemprop="inLanguage"]'
+    )].map(element =>
+      element.getAttribute('srclang') ||
+      element.getAttribute('data-caption-language') ||
+      element.getAttribute('content') ||
+      element.textContent?.trim() || ''
+    ).filter(Boolean);
+    const title = titleElement?.textContent?.trim() || titleElement?.getAttribute('title') || '';
+    const description = descriptionElement?.textContent?.trim() || '';
+    return YTVideoLanguage.detectForVideo(getVideoId(card), { title, description, captionLanguages }).language;
+  }
+
   function updateCard(card) {
     if (!card.isConnected || isAdvertisement(card) || !card.querySelector('a[href*="/watch?v="]')) {
       card.classList.remove('ylvf-hidden-video');
@@ -62,8 +98,9 @@
         if (duration !== null) break;
       }
     }
-    const fingerprint = `${settingsRevision}:${duration}`;
-    const shouldHide = settings.enabled && (duration === null || duration < settings.minSeconds);
+    const language = settings.videoLanguage === 'any' ? 'unknown' : getLanguage(card);
+    const fingerprint = `${settingsRevision}:${duration}:${language}`;
+    const shouldHide = YTVideoLanguage.shouldHide(duration, language, settings);
     if (fingerprints.get(card) === fingerprint) {
       if (card.classList.contains('ylvf-hidden-video') !== shouldHide) {
         card.classList.toggle('ylvf-hidden-video', shouldHide);
@@ -113,7 +150,13 @@
     settings = {
       enabled: typeof next.enabled === 'boolean' ? next.enabled : DEFAULT_SETTINGS.enabled,
       minSeconds: Number.isFinite(minSeconds) && minSeconds >= 0 ? minSeconds : DEFAULT_SETTINGS.minSeconds,
-      blockSpeedup: typeof next.blockSpeedup === 'boolean' ? next.blockSpeedup : DEFAULT_SETTINGS.blockSpeedup
+      blockSpeedup: typeof next.blockSpeedup === 'boolean' ? next.blockSpeedup : DEFAULT_SETTINGS.blockSpeedup,
+      videoLanguage: ['en', 'uk', 'any'].includes(next.videoLanguage)
+        ? next.videoLanguage
+        : DEFAULT_SETTINGS.videoLanguage,
+      showUnknownLanguage: typeof next.showUnknownLanguage === 'boolean'
+        ? next.showUnknownLanguage
+        : DEFAULT_SETTINGS.showUnknownLanguage
     };
     settingsRevision += 1;
     tracked.forEach(card => {
@@ -134,7 +177,10 @@
 
   chrome.storage.local.get(DEFAULT_SETTINGS).then(applySettings).catch(() => applySettings(DEFAULT_SETTINGS));
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.enabled || changes.minSeconds || changes.blockSpeedup)) {
+    if (area === 'local' && (
+      changes.enabled || changes.minSeconds || changes.blockSpeedup ||
+      changes.videoLanguage || changes.showUnknownLanguage
+    )) {
       chrome.storage.local.get(DEFAULT_SETTINGS).then(applySettings);
     }
   });
@@ -161,7 +207,10 @@
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['aria-label', 'title', 'is-ad', 'class', 'href']
+      attributeFilter: [
+        'aria-label', 'title', 'is-ad', 'class', 'href',
+        'srclang', 'data-caption-language', 'content'
+      ]
     });
     hideShortsNavigation(document.body);
     scheduleFullPass();

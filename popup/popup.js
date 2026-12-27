@@ -1,9 +1,19 @@
 (() => {
   'use strict';
-  const defaults = { enabled: true, minSeconds: 3600, blockSpeedup: true, blockTikTok: true };
+  const defaults = {
+    enabled: true,
+    minSeconds: 3600,
+    blockSpeedup: true,
+    blockTikTok: true,
+    videoLanguage: 'any',
+    showUnknownLanguage: false
+  };
   const enabled = document.getElementById('enabled');
   const blockSpeedup = document.getElementById('block-speedup');
   const blockTikTok = document.getElementById('block-tiktok');
+  const videoLanguage = document.getElementById('video-language');
+  const languageCurrent = document.getElementById('language-current');
+  const showUnknownLanguage = document.getElementById('show-unknown-language');
   const customHours = document.getElementById('custom-hours');
   const valueLabel = document.getElementById('value-label');
   const presetButtons = [...document.querySelectorAll('[data-hours]')];
@@ -14,6 +24,9 @@
     enabled.checked = settings.enabled;
     blockSpeedup.checked = settings.blockSpeedup;
     blockTikTok.checked = settings.blockTikTok;
+    videoLanguage.value = settings.videoLanguage;
+    languageCurrent.textContent = videoLanguage.options[videoLanguage.selectedIndex]?.text || 'Any language';
+    showUnknownLanguage.checked = settings.showUnknownLanguage;
     customHours.value = Number.isInteger(hours) ? String(hours) : String(Number(hours.toFixed(2)));
     valueLabel.textContent = `${hours.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${hours === 1 ? 'hour' : 'hours'}`;
     presetButtons.forEach(button => {
@@ -30,6 +43,11 @@
   enabled.addEventListener('change', () => save({ enabled: enabled.checked }));
   blockSpeedup.addEventListener('change', () => save({ blockSpeedup: blockSpeedup.checked }));
   blockTikTok.addEventListener('change', () => save({ blockTikTok: blockTikTok.checked }));
+  videoLanguage.addEventListener('change', () => {
+    languageCurrent.textContent = videoLanguage.options[videoLanguage.selectedIndex]?.text || 'Any language';
+    save({ videoLanguage: videoLanguage.value });
+  });
+  showUnknownLanguage.addEventListener('change', () => save({ showUnknownLanguage: showUnknownLanguage.checked }));
   presetButtons.forEach(button => button.addEventListener('click', () => {
     const hours = Number(button.dataset.hours);
     customHours.value = String(hours);

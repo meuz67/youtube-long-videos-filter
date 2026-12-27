@@ -30,6 +30,21 @@
         <span class="switch" aria-hidden="true"></span>
       </label>
     </section>
+    <section class="setting language-setting" aria-labelledby="language-heading">
+      <div class="section-heading">
+        <label id="language-heading" for="video-language">Video Language</label>
+        <span id="language-current">Any language</span>
+      </div>
+      <select id="video-language" aria-label="Filter videos by language">
+        <option value="en">English</option>
+        <option value="uk">Ukrainian</option>
+        <option value="any" selected>Any language</option>
+      </select>
+      <label class="unknown-row" for="show-unknown-language">
+        <input id="show-unknown-language" type="checkbox">
+        <span>Show videos when language is unknown</span>
+      </label>
+    </section>
     <section class="setting" aria-labelledby="minimum-label">
       <div class="section-heading"><label id="minimum-label" for="custom-hours">Minimum duration</label><span id="value-label">1 hour</span></div>
       <div class="presets" role="group" aria-label="Preset minimum durations">
